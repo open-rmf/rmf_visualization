@@ -19,6 +19,8 @@
 
 #include <rmf_visualization_schedule/ScheduleDataNode.hpp>
 
+#include <rclcpp/executors/single_threaded_executor.hpp>
+
 #include <rmf_traffic_msgs/msg/negotiation_conclusion.hpp>
 #include <rmf_traffic_msgs/msg/negotiation_notice.hpp>
 
@@ -82,10 +84,13 @@ std::shared_ptr<ScheduleDataNode> ScheduleDataNode::make(
     schedule_data, rmf_traffic::schedule::query_all(),
     &schedule_data->_pimpl->mutex);
 
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(schedule_data);
+
   const auto stop_time = start_time + wait_time;
   while (rclcpp::ok() && std::chrono::steady_clock::now() < stop_time)
   {
-    rclcpp::spin_some(schedule_data);
+    executor.spin_some();
     using namespace std::chrono_literals;
 
     if (mirror_mgr_future.wait_for(0s) == std::future_status::ready)
